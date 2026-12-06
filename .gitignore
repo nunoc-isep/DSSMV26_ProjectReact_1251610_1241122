@@ -7,7 +7,7 @@
 # Variáveis de ambiente (Firebase)
 .env
 
-
+http-client.private.env.json
 # dependencies
 node_modules/
 

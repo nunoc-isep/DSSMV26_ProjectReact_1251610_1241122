@@ -1,0 +1,32 @@
+### 1. Login anónimo (guarda o token e o uid)
+POST https://identitytoolkit.googleapis.com/v1/accounts:signUp?key={{apiKey}}
+Content-Type: application/json
+
+{ "returnSecureToken": true }
+
+> {%
+    client.global.set("token", response.body.idToken);
+    client.global.set("uid", response.body.localId);
+    client.log("uid atual: " + response.body.localId);
+%}
+
+### 2. CREATE: criar um desafio
+POST {{dbUrl}}/desafios.json?auth={{token}}
+Content-Type: application/json
+
+{ "nome": "Teste", "genero": "rock", "autorId": "{{uid}}", "criadoEm": 1733500000000 }
+
+### 3. READ: listar desafios
+GET {{dbUrl}}/desafios.json?auth={{token}}
+
+### 4. UPDATE: mudar o nome (trocar ID pelo valor "name" devolvido no passo 2)
+PATCH {{dbUrl}}/desafios/ID.json?auth={{token}}
+Content-Type: application/json
+
+{ "nome": "Teste editado" }
+
+### 5. DELETE: apagar o desafio (trocar ID pelo valor "name" devolvido no passo 2)
+DELETE {{dbUrl}}/desafios/ID.json?auth={{token}}
+
+### 6. Sem token: tem de dar 401 (as regras estão a funcionar)
+GET {{dbUrl}}/desafios.json

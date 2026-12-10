@@ -8,7 +8,7 @@ import Button from '../components/Button';
 import { colors, radius } from '../config/theme';
 import useApp from '../hooks/useApp';
 import { saveChallenge, removeChallenge } from '../context/actions/ChallengeActions';
-import { searchSongs } from '../services/itunesApi';
+import { clearSearch, searchSongsAction } from '../context/actions/SongSearchActions';
 import { MIN_SONGS } from '../utils/questions';
 import { displayName } from '../utils/user';
 
@@ -26,42 +26,23 @@ export default function ChallengeEditorScreen({ navigation, route }) {
   const [genero, setGenero] = useState(existing ? existing.genero : EDITOR_GENEROS[0]);
   const [songs, setSongs] = useState(existing ? existing.musicas : []);
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState([]);
-  const [searching, setSearching] = useState(false);
-  const [searchError, setSearchError] = useState(null);
+  const { data: results, loading: searching, error: searchError } = state.search;
 
   useEffect(() => {
     navigation.setOptions({ title: editing ? 'Editar desafio' : 'Novo desafio' });
   }, [navigation, editing]);
 
-  // Pesquisa no iTunes (500 ms depois de parar de escrever)
+  // Pesquisa no iTunes (500 ms depois de parar de escrever).
+  // O ecrã só decide QUANDO pesquisar; o pedido é feito pela action e o resultado vai para a store.
   useEffect(() => {
     const term = query.trim();
     if (term.length < 2) {
-      setResults([]);
-      setSearchError(null);
+      dispatch(clearSearch());
       return undefined;
     }
-    let cancelled = false;
-    const id = setTimeout(async () => {
-      setSearching(true);
-      try {
-        const found = await searchSongs(term);
-        if (!cancelled) {
-          setResults(found);
-          setSearchError(null);
-        }
-      } catch (e) {
-        if (!cancelled) setSearchError(e.message);
-      } finally {
-        if (!cancelled) setSearching(false);
-      }
-    }, 500);
-    return () => {
-      cancelled = true;
-      clearTimeout(id);
-    };
-  }, [query]);
+    const id = setTimeout(() => searchSongsAction(dispatch, term), 500);
+    return () => clearTimeout(id);
+  }, [query, dispatch]);
 
   const visibleResults = results.filter((s) => !songs.some((x) => x.itunesId === s.itunesId)).slice(0, 8);
   const addSong = (song) => setSongs((list) => [...list, { itunesId: song.itunesId, titulo: song.titulo, artista: song.artista }]);

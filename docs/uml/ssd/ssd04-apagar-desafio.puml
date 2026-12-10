@@ -1,0 +1,31 @@
+@startuml ssd04-apagar-desafio
+title SSD04 – Apagar desafio (UC11) · DELETE
+skinparam shadowing false
+autonumber
+
+actor Jogador
+participant ":Sistema TuneGuess" as S
+participant "Firebase Realtime DB" as DB <<sistema externo>>
+
+Jogador -> S : toca em "Apagar"\n(confirmDelete(challenge))
+S --> Jogador : Alert "Queres apagar ...?"
+
+alt confirma ("Apagar")
+  Jogador -> S : confirma\n(removeChallenge(dispatch, id))
+  activate S
+  S -> DB : deleteChallenge(id)\nDELETE /desafios/{id}.json
+  DB --> S : 200 OK
+  S -> DB : deleteOwnScore(id, uid)\nDELETE /pontuacoes/{id}/{uid}.json
+  DB --> S : 200 OK
+  note right of S
+    Só é apagada a pontuação do próprio
+    jogador (as regras não deixam apagar
+    as dos outros).
+  end note
+  S --> Jogador : DELETE_CHALLENGE_SUCCESS → desafio removido da lista
+  deactivate S
+else cancela ("Cancelar")
+  Jogador -> S : cancela
+  S --> Jogador : nada é alterado
+end
+@enduml

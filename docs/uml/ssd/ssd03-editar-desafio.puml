@@ -1,0 +1,40 @@
+@startuml ssd03-editar-desafio
+title SSD03 – Editar desafio (UC08, UC10, UC12) · UPDATE
+skinparam shadowing false
+autonumber
+
+actor Jogador
+participant ":Sistema TuneGuess" as S
+participant "iTunes Search API" as IT <<sistema externo>>
+participant "Firebase Realtime DB" as DB <<sistema externo>>
+
+Jogador -> S : abre a tab "Meus desafios"\n(ChallengeListScreen)
+S --> Jogador : desafios com autorId = auth.uid (mine)
+
+Jogador -> S : toca em "Editar"\n(onEdit → navigate('ChallengeEditor', { challengeId }))
+S --> Jogador : ChallengeEditorScreen preenchido (nome, genero, musicas)
+
+opt alterar nome ou género
+  Jogador -> S : altera os dados\n(setNome, setGenero)
+end
+opt alterar músicas
+  Jogador -> S : pesquisa\n(searchSongsAction(dispatch, term))
+  S -> IT : searchSongs(term)\nGET /search?term=…
+  IT --> S : results
+  S --> Jogador : músicas com previewUrl
+  Jogador -> S : addSong(song) / "Remover"
+  S --> Jogador : lista atualizada (mínimo MIN_SONGS)
+end
+
+Jogador -> S : toca em "Guardar desafio"\n(handleSave() → saveChallenge(dispatch, { existing, ... }))
+activate S
+S -> DB : updateChallenge(id, { nome, genero, musicas })\nPATCH /desafios/{id}.json
+alt o jogador é o autor
+  DB --> S : 200 OK
+  S --> Jogador : SAVE_CHALLENGE_SUCCESS → desafio atualizado
+else outro utilizador
+  DB --> S : 401 Permission denied
+  S --> Jogador : SAVE_CHALLENGE_FAILURE → mostra saveError
+end
+deactivate S
+@enduml

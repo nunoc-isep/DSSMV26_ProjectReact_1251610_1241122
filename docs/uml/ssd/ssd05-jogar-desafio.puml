@@ -1,0 +1,42 @@
+@startuml ssd05-jogar-desafio
+title SSD05 – Consultar e jogar desafio (UC04, UC05)
+skinparam shadowing false
+autonumber
+
+actor Jogador
+participant ":Sistema TuneGuess" as S
+participant "Firebase Realtime DB" as DB <<sistema externo>>
+participant "iTunes Search API" as IT <<sistema externo>>
+
+Jogador -> S : toca num desafio\n(onSelect → navigate('ChallengeDetail', { challengeId }))
+activate S
+S -> DB : loadScores(dispatch, challengeId) → fetchScores(challengeId)\nGET /pontuacoes/{id}.json?orderBy="pontos"&limitToLast=10
+DB --> S : pontuações
+S --> Jogador : ChallengeDetailScreen: detalhe + top 3
+deactivate S
+
+Jogador -> S : toca em "Jogar"\n(resetGame() → navigate('Game', { challengeId }))
+activate S
+S -> IT : loadGame(dispatch, challenge) → lookupSongs(ids)\nGET /lookup?id=…&country=PT
+IT --> S : results (com previewUrl)
+alt menos de MIN_SONGS (4) músicas com excerto
+  S --> Jogador : GAME_LOAD_FAILURE → mostra o erro
+else
+  S --> Jogador : GAME_LOAD_SUCCESS → buildQuestions(songs) (até MAX_ROUNDS = 10)
+  deactivate S
+
+  loop para cada ronda (Round)
+    S -> IT : useSnippet(previewUrl) → obtém o excerto de áudio
+    S --> Jogador : toca o excerto, Timer de TOTAL_SECONDS (30 s) e 4 AnswerButton
+    alt responde antes do fim do tempo
+      Jogador -> S : toca numa opção\n(handleAnswer(index) → answerQuestion(index, secondsLeft))
+      S --> Jogador : answerFeedback(correct): cores + vibração\npoints += calculatePoints(secondsLeft, 30)
+    else o tempo acaba
+      S --> Jogador : answerQuestion(-1, 0): conta como errada
+    end
+    S --> Jogador : nextRound() (após 1,2 s)
+  end
+
+  S --> Jogador : status = 'finished' → navigation.replace('Result')\n(points, hits / questions.length)
+end
+@enduml

@@ -1,0 +1,457 @@
+@startuml diagrama-classes
+title TuneGuess – Diagrama de Classes
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam nodesep 30
+skinparam ranksep 55
+hide empty members
+
+' Notação: cada ficheiro .js é representado como uma classe.
+' Atributos  = estado (useState), constantes ou props.
+' Operações  = funções exportadas (+) ou internas ao ficheiro (-).
+
+class App <<component>> {
+  + App()
+}
+
+' ===================== navigation =====================
+package "navigation" {
+  class AppNavigator <<Stack Navigator>> {
+    - Stack : NativeStackNavigator
+    - Tab : BottomTabNavigator
+    --
+    + AppNavigator()
+    - Tabs()
+    ..ecrãs (Stack)..
+    Tabs
+    ChallengeDetail
+    Game
+    Result
+    Ranking
+    ChallengeEditor
+    ..ecrãs (Tabs)..
+    Explore
+    MyChallenges
+  }
+}
+
+' ===================== screens =====================
+package "screens" as Pscreens {
+  class HomeScreen <<screen>> {
+    - genero : string = "Todos"
+    --
+    + HomeScreen({ navigation })
+    ..actions..
+    loadChallenges(dispatch)
+  }
+  class ChallengeListScreen <<screen>> {
+    - mine : challenges com autorId = auth.uid
+    --
+    + ChallengeListScreen({ navigation })
+    - confirmDelete(challenge)
+    ..actions..
+    loadChallenges(dispatch)
+    removeChallenge(dispatch, id)
+  }
+  class ChallengeDetailScreen <<screen>> {
+    - canPlay : numMusicas >= MIN_SONGS
+    --
+    + ChallengeDetailScreen({ navigation, route })
+    ..actions..
+    loadScores(dispatch, challengeId)
+    resetGame()
+  }
+  class ChallengeEditorScreen <<screen>> {
+    - EDITOR_GENEROS = [Rock, Pop, Hip-hop, Outro]
+    - nome : string
+    - genero : string
+    - songs : array
+    - query : string
+    ..lê da store..
+    state.search { data, loading, error }
+    --
+    + ChallengeEditorScreen({ navigation, route })
+    - addSong(song)
+    - handleSave()
+    - confirmDelete()
+    ..actions..
+    searchSongsAction(dispatch, term)
+    clearSearch()
+    saveChallenge(dispatch, {...})
+    removeChallenge(dispatch, id)
+  }
+  class GameScreen <<screen>> {
+    - TOTAL_SECONDS = 30
+    - started : boolean
+    --
+    + GameScreen({ navigation, route })
+    ..actions..
+    loadGame(dispatch, challenge)
+  }
+  class Round <<component>> {
+    - secondsLeft : number = 30
+    --
+    - Round({ question, round, total, points, selected, dispatch })
+    - handleAnswer(index)
+    - stateOf(index)
+    ..actions..
+    answerQuestion(index, secondsLeft)
+    nextRound()
+  }
+  class ResultScreen <<screen>> {
+    - alcunha : string
+    - saved : boolean
+    --
+    + ResultScreen({ navigation, route })
+    - handleSave()
+    ..actions..
+    setAlias(alcunha)
+    submitScore(dispatch, challengeId, {...})
+    resetGame()
+  }
+  class RankingScreen <<screen>> {
+    + RankingScreen({ navigation, route })
+    ..actions..
+    loadScores(dispatch, challengeId)
+  }
+}
+
+' ===================== components =====================
+package "components" {
+  class Screen {
+    children, style, refreshing, onRefresh
+  }
+  class Button {
+    title, onPress, variant, small, disabled, style
+  }
+  class SectionLabel {
+    children
+  }
+  class ChipRow {
+    options, selected, onSelect
+  }
+  class ChallengeList {
+    data, loading, error, emptyText, showAuthor
+    onSelect, onEdit, onDelete
+  }
+  class ChallengeListItem {
+    challenge, showAuthor
+    onPress, onEdit, onDelete
+  }
+  class SongList {
+    data, actionLabel, onAction, emptyText
+  }
+  class SongListItem {
+    song, actionLabel, onAction
+  }
+  class RankingList {
+    data, myUid, emptyText
+  }
+  class RankingListItem {
+    position, entry, highlight
+  }
+  class AnswerButton {
+    label, state, disabled, onPress
+  }
+  class Timer {
+    secondsLeft, totalSeconds
+  }
+  class Waveform {
+    - HEIGHTS : number[]
+  }
+}
+
+' ===================== hooks =====================
+package "hooks" {
+  class useApp <<hook>> {
+    + useApp() : { state, dispatch }
+  }
+  class useSnippet <<hook>> {
+    + useSnippet(url, playing = true) : void
+  }
+}
+
+' ===================== config =====================
+package "config" {
+  class theme <<config>> {
+    + colors
+    + spacing
+    + radius
+    + navigationTheme
+    + stackScreenOptions
+  }
+}
+
+' ===================== context =====================
+package "context" {
+  class AppProvider <<component>> {
+    - state : AppState
+    - dispatch(action)
+    --
+    + AppProvider({ children })
+    ..arranque (useEffect)..
+    signIn(dispatch) → loadChallenges(dispatch)
+  }
+  class AppContext <<React Context>> {
+    + value : { state, dispatch }
+  }
+  enum ActionTypes {
+    AUTH_STARTED | AUTH_SUCCESS | AUTH_FAILURE
+    SET_ALIAS
+    FETCH_CHALLENGES_STARTED | _SUCCESS | _FAILURE
+    SAVE_CHALLENGE_STARTED | _SUCCESS | _FAILURE
+    DELETE_CHALLENGE_STARTED | _SUCCESS | _FAILURE
+    FETCH_SCORES_STARTED | _SUCCESS | _FAILURE
+    SAVE_SCORE_STARTED | _SUCCESS | _FAILURE
+    SEARCH_SONGS_STARTED | _SUCCESS | _FAILURE
+    SEARCH_SONGS_CLEAR
+    GAME_LOAD_STARTED | _SUCCESS | _FAILURE
+    GAME_ANSWER
+    GAME_NEXT
+    GAME_RESET
+  }
+}
+
+' ===================== context/actions =====================
+package "context/actions" as Pactions {
+  class AuthActions <<actions>> {
+    + authStarted()
+    + authSuccess(uid)
+    + authFailure(error)
+    + setAlias(alcunha)
+    + signIn(dispatch) : boolean
+  }
+  class ChallengeActions <<actions>> {
+    + fetchChallengesStarted()
+    + fetchChallengesSuccess(items)
+    + fetchChallengesFailure(error)
+    + saveChallengeStarted()
+    + saveChallengeSuccess(challenge)
+    + saveChallengeFailure(error)
+    + deleteChallengeStarted()
+    + deleteChallengeSuccess(id)
+    + deleteChallengeFailure(error)
+    + loadChallenges(dispatch)
+    + saveChallenge(dispatch, { existing, nome, genero, musicas, autorNome }) : boolean
+    + removeChallenge(dispatch, id) : boolean
+  }
+  class ScoreActions <<actions>> {
+    + fetchScoresStarted(challengeId)
+    + fetchScoresSuccess(challengeId, items)
+    + fetchScoresFailure(challengeId, error)
+    + saveScoreStarted()
+    + saveScoreSuccess()
+    + saveScoreFailure(error)
+    + loadScores(dispatch, challengeId)
+    + submitScore(dispatch, challengeId, { alcunha, pontos, acertos }) : boolean
+  }
+  class GameActions <<actions>> {
+    + gameLoadStarted(challengeId)
+    + gameLoadSuccess(questions)
+    + gameLoadFailure(error)
+    + answerQuestion(index, secondsLeft)
+    + nextRound()
+    + resetGame()
+    + loadGame(dispatch, challenge)
+  }
+  class SongSearchActions <<actions>> {
+    + searchSongsStarted(term)
+    + searchSongsSuccess(term, items)
+    + searchSongsFailure(term, error)
+    + clearSearch()
+    + searchSongsAction(dispatch, term)
+  }
+}
+
+' ===================== context/reducers =====================
+package "context/reducers" {
+  class rootReducer <<reducer>> {
+    + initialState : AppState
+    + rootReducer(state, action) : AppState
+  }
+  class AppState <<state>> {
+    + auth
+    + challenges
+    + scores
+    + game
+    + search
+  }
+  class authReducer <<reducer>> {
+    + initialAuthState = { uid, alcunha, loading, error }
+    + authReducer(state, action)
+  }
+  class challengesReducer <<reducer>> {
+    + initialChallengesState = { data, loading, error, saving, saveError }
+    + challengesReducer(state, action)
+  }
+  class scoresReducer <<reducer>> {
+    + initialScoresState = { byChallenge, saving, saveError }
+    - entryOf(state, id)
+    + scoresReducer(state, action)
+  }
+  class gameReducer <<reducer>> {
+    - TOTAL_SECONDS = 30
+    + initialGameState = { status, challengeId, questions, round, points, hits, selected, error }
+    + gameReducer(state, action)
+  }
+  class searchReducer <<reducer>> {
+    + initialSearchState = { term, data, loading, error }
+    + searchReducer(state, action)
+  }
+}
+
+' ===================== services =====================
+package "services" {
+  class authService <<service>> {
+    - API_KEY
+    - STORAGE_KEY = "tuneguess_session"
+    - session : { idToken, refreshToken, uid, expiresAt }
+    --
+    - saveSession(s)
+    - loadSession()
+    - httpError(data, status)
+    + signInAnonymously()
+    - refreshSession(current)
+    + ensureSession()
+    + getIdToken()
+  }
+  class firebaseApi <<service>> {
+    - DB_URL
+    --
+    - request(method, path, { query, body })
+    - toArray(value)
+    - normalizeChallenge(id, raw)
+    + fetchChallenges()
+    + createChallenge({ nome, genero, autorId, autorNome, musicas })
+    + updateChallenge(id, changes)
+    + deleteChallenge(id)
+    + fetchScores(challengeId)
+    + saveBestScore(challengeId, uid, entry)
+    + deleteOwnScore(challengeId, uid)
+  }
+  class itunesApi <<service>> {
+    - BASE = "https://itunes.apple.com"
+    - searchCache : Map
+    - songCache : Map
+    --
+    - toSong(r)
+    - getJson(url)
+    + searchSongs(term)
+    + lookupSongs(ids)
+  }
+}
+
+' ===================== utils =====================
+package "utils" {
+  class questions <<utility>> {
+    + MAX_ROUNDS = 10
+    + MIN_SONGS = 4
+    + buildQuestions(songs)
+  }
+  class scoring <<utility>> {
+    + calculatePoints(secondsLeft, totalSeconds)
+  }
+  class shuffle <<utility>> {
+    + shuffle(list)
+  }
+  class user <<utility>> {
+    + displayName(auth)
+  }
+  class feedback <<utility>> {
+    + answerFeedback(correct)
+  }
+}
+
+' ===================== externos =====================
+package "Externos" <<Cloud>> {
+  class "Firebase Auth (REST)" as FbAuth <<external>>
+  class "Firebase Realtime Database (REST)" as FbDb <<external>>
+  class "iTunes Search API (REST)" as iTunesApi <<external>>
+  class "expo-secure-store" as SecureStore <<library>>
+  class "expo-audio" as ExpoAudio <<library>>
+  class "expo-haptics" as ExpoHaptics <<library>>
+}
+
+' ===================== Relações =====================
+App --> AppProvider
+App --> AppNavigator
+App ..> theme
+
+AppNavigator *-- HomeScreen : Explore
+AppNavigator *-- ChallengeListScreen : MyChallenges
+AppNavigator *-- ChallengeDetailScreen : ChallengeDetail
+AppNavigator *-- GameScreen : Game
+AppNavigator *-- ResultScreen : Result
+AppNavigator *-- RankingScreen : Ranking
+AppNavigator *-- ChallengeEditorScreen : ChallengeEditor
+
+HomeScreen --> ChipRow
+HomeScreen --> ChallengeList
+ChallengeListScreen --> ChallengeList
+ChallengeDetailScreen --> RankingList
+RankingScreen --> RankingList
+ChallengeEditorScreen --> ChipRow
+ChallengeEditorScreen --> SongList
+GameScreen *-- Round
+Round --> Timer
+Round --> Waveform
+Round --> "4" AnswerButton
+Round ..> useSnippet : toca o excerto
+Round ..> feedback
+
+ChallengeList *-- "0..*" ChallengeListItem
+SongList *-- "0..*" SongListItem
+RankingList *-- "0..10" RankingListItem
+ChallengeListItem --> Button
+SongListItem --> Button
+
+ChallengeEditorScreen ..> user : displayName()
+ChallengeEditorScreen ..> questions : MIN_SONGS
+ChallengeDetailScreen ..> questions : MIN_SONGS
+
+' Views → Flux
+Pscreens ..> useApp : state / dispatch
+Pscreens ..> Pactions : disparam actions
+
+note "Todos os ecrãs são desenhados dentro de Screen;\nButton e SectionLabel são usados em vários ecrãs." as N1
+N1 .. Screen
+
+' Store (Context + useReducer)
+AppProvider *-- AppState : useReducer
+AppProvider ..> rootReducer : useReducer(rootReducer, initialState)
+AppProvider --> AppContext : fornece { state, dispatch }
+AppProvider ..> AuthActions : signIn()
+AppProvider ..> ChallengeActions : loadChallenges()
+useApp ..> AppContext : useContext
+
+rootReducer ..> authReducer
+rootReducer ..> challengesReducer
+rootReducer ..> scoresReducer
+rootReducer ..> gameReducer
+rootReducer ..> searchReducer
+gameReducer ..> scoring : calculatePoints()
+
+' Actions → services
+AuthActions ..> authService : ensureSession()
+ChallengeActions ..> firebaseApi
+ChallengeActions ..> authService : ensureSession()
+ScoreActions ..> firebaseApi
+ScoreActions ..> authService : ensureSession()
+GameActions ..> itunesApi : lookupSongs()
+GameActions ..> questions : buildQuestions()
+SongSearchActions ..> itunesApi : searchSongs()
+Pactions ..> ActionTypes
+
+' Services → externos
+firebaseApi ..> authService : getIdToken()
+firebaseApi ..> FbDb : GET / POST / PATCH / PUT / DELETE
+authService ..> FbAuth : accounts:signUp / token
+authService ..> SecureStore
+itunesApi ..> iTunesApi : /search, /lookup
+
+questions ..> shuffle
+useSnippet ..> ExpoAudio
+feedback ..> ExpoHaptics
+@enduml

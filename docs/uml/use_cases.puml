@@ -1,0 +1,60 @@
+@startuml casos-de-uso
+title TuneGuess – Diagrama de Casos de Uso
+
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+actor "Jogador\n(anónimo)" as Jogador
+actor "Firebase\n(Auth + Realtime Database)" as Firebase <<sistema externo>>
+actor "iTunes Search API" as iTunes <<sistema externo>>
+
+rectangle "TuneGuess" {
+  usecase "UC01 – Iniciar sessão anónima" as UC01
+  usecase "UC02 – Explorar desafios" as UC02
+  usecase "UC03 – Filtrar desafios\npor género" as UC03
+  usecase "UC04 – Consultar desafio\n(top 3)" as UC04
+  usecase "UC07 – Consultar ranking\n(top 10)" as UC07
+  usecase "UC05 – Jogar desafio" as UC05
+  usecase "UC06 – Guardar pontuação" as UC06
+  usecase "UC08 – Consultar os\nmeus desafios" as UC08
+  usecase "UC09 – Criar desafio" as UC09
+  usecase "UC10 – Editar desafio" as UC10
+  usecase "UC11 – Apagar desafio" as UC11
+  usecase "UC12 – Pesquisar músicas" as UC12
+}
+
+Jogador --> UC01
+Jogador --> UC02
+Jogador --> UC04
+Jogador --> UC07
+Jogador --> UC05
+Jogador --> UC08
+Jogador --> UC09
+Jogador --> UC10
+Jogador --> UC11
+
+UC02 <.. UC03 : <<extends>>
+UC05 <.. UC06 : <<extends>>
+UC09 ..> UC12 : <<include>>
+UC10 ..> UC12 : <<include>>
+
+UC01 --> Firebase
+UC02 --> Firebase
+UC04 --> Firebase
+UC07 --> Firebase
+UC06 --> Firebase
+UC08 --> Firebase
+UC09 --> Firebase
+UC10 --> Firebase
+UC11 --> Firebase
+UC05 --> iTunes
+UC12 --> iTunes
+
+note right of UC01
+  Automático ao abrir a app.
+  Todos os pedidos ao Firebase
+  levam o token desta sessão.
+end note
+@enduml

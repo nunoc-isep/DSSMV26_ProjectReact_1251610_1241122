@@ -1,0 +1,37 @@
+@startuml ssd01-explorar-desafios
+title SSD01 – Iniciar sessão e explorar desafios (UC01, UC02, UC03)
+skinparam shadowing false
+autonumber
+
+actor Jogador
+participant ":Sistema TuneGuess" as S
+participant "Firebase Auth" as Auth <<sistema externo>>
+participant "Firebase Realtime DB" as DB <<sistema externo>>
+
+Jogador -> S : abre a app\n(AppProvider → signIn(dispatch))
+activate S
+note right of S : ensureSession() → loadSession() (expo-secure-store)
+alt não existe sessão guardada
+  S -> Auth : signInAnonymously()\nPOST accounts:signUp
+  Auth --> S : idToken, refreshToken, localId (uid), expiresIn
+else sessão guardada mas o token está a expirar
+  S -> Auth : refreshSession(current)\nPOST token (grant_type=refresh_token)
+  Auth --> S : id_token, refresh_token, user_id, expires_in
+end
+S -> DB : loadChallenges(dispatch) → fetchChallenges()\nGET /desafios.json?auth=token
+DB --> S : desafios
+S --> Jogador : HomeScreen: lista de desafios (mais recentes primeiro)
+deactivate S
+
+opt filtrar por género
+  Jogador -> S : escolhe um género no ChipRow\n(setGenero(genero))
+  S --> Jogador : desafios desse género
+end
+
+opt atualizar a lista
+  Jogador -> S : puxa a lista para baixo\n(onRefresh → loadChallenges(dispatch))
+  S -> DB : fetchChallenges()\nGET /desafios.json
+  DB --> S : desafios
+  S --> Jogador : lista atualizada
+end
+@enduml

@@ -1,0 +1,93 @@
+@startuml modelo-dominio
+title TuneGuess – Modelo de Domínio
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide circle
+hide methods
+hide empty members
+
+' Os nomes dos atributos são os usados no código e no Firebase.
+' O estereótipo indica onde o conceito existe no projeto.
+
+class Jogador <<auth>> {
+  uid
+  alcunha
+}
+
+class Desafio <<challenge · /desafios>> {
+  nome
+  genero
+  autorId
+  autorNome
+  criadoEm
+}
+
+class Música <<song>> {
+  itunesId
+  titulo
+  artista
+  previewUrl
+  capa
+}
+
+class "Catálogo iTunes" as Catalogo <<iTunes Search API>>
+
+class Partida <<game>> {
+  status
+  round
+  points
+  hits
+}
+
+class Pergunta <<question>> {
+  previewUrl
+  options
+  correct
+}
+
+class Pontuação <<score · /pontuacoes/{desafioId}/{uid}>> {
+  alcunha
+  pontos
+  acertos
+  data
+}
+
+class Ranking <<fetchScores()>>
+
+enum Género <<EDITOR_GENEROS>> {
+  Rock
+  Pop
+  Hip-hop
+  Outro
+}
+
+Jogador "1" -- "0..*" Desafio : cria >
+Jogador "1" -- "0..*" Partida : joga >
+Jogador "1" -- "0..*" Pontuação : obtém >
+
+Desafio "0..*" -right- "1" Género : classificado em >
+Desafio "0..*" o-- "4..*" Música : contém (musicas) >
+Música "0..*" -- "1" Catalogo : provém de >
+
+Partida "0..*" -- "1" Desafio : sobre >
+Partida "1" *-- "1..10" Pergunta : é composta por (questions) >
+Pergunta "0..*" -- "1" Música : toca o excerto de >
+Pergunta "0..*" -- "4" Música : apresenta como opções >
+
+Partida "1" -- "0..1" Pontuação : origina >
+Desafio "1" -- "1" Ranking : tem >
+Ranking "0..*" o-- "0..10" Pontuação : ordena as melhores >
+
+note bottom of Pontuação
+  Cada jogador tem no máximo 1 pontuação por desafio:
+  saveBestScore() só a substitui se a nova for melhor.
+end note
+
+note right of Pergunta
+  buildQuestions(): 1 opção certa + 3 erradas,
+  tiradas das outras músicas do desafio.
+  MAX_ROUNDS = 10 · MIN_SONGS = 4 · TOTAL_SECONDS = 30
+  calculatePoints() = 100 + 900 × (secondsLeft / totalSeconds)
+end note
+@enduml

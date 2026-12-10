@@ -1,0 +1,44 @@
+@startuml ssd02-criar-desafio
+title SSD02 – Criar desafio (UC09, UC12) · CREATE
+skinparam shadowing false
+autonumber
+
+actor Jogador
+participant ":Sistema TuneGuess" as S
+participant "iTunes Search API" as IT <<sistema externo>>
+participant "Firebase Realtime DB" as DB <<sistema externo>>
+
+Jogador -> S : toca em "+ Novo"\n(navigate('ChallengeEditor'))
+S --> Jogador : ChallengeEditorScreen (nome, género, pesquisa)
+
+Jogador -> S : indica o nome e o género\n(setNome, setGenero)
+
+loop até ter pelo menos MIN_SONGS (4) músicas
+  Jogador -> S : escreve na pesquisa\n(setQuery → searchSongsAction(dispatch, term))
+  alt termo já pesquisado (searchCache)
+    S --> Jogador : resultados em cache
+  else termo novo
+    S -> IT : searchSongs(term)\nGET /search?term=…&entity=song&country=PT&limit=20
+    IT --> S : results
+    S --> Jogador : músicas com previewUrl (state.search.data)
+  end
+  Jogador -> S : toca em "+"\n(addSong(song))
+  S --> Jogador : lista de músicas do desafio
+  opt remover uma música
+    Jogador -> S : toca em "Remover"\n(setSongs → remove a música)
+    S --> Jogador : lista atualizada
+  end
+end
+
+Jogador -> S : toca em "Guardar desafio"\n(handleSave() → saveChallenge(dispatch, {...}))
+activate S
+S -> DB : createChallenge({ nome, genero, autorId, autorNome, musicas })\nPOST /desafios.json
+alt regras de segurança aceitam (autorId = uid)
+  DB --> S : { name: id }
+  S --> Jogador : SAVE_CHALLENGE_SUCCESS → volta à lista (goBack)
+else erro
+  DB --> S : erro (ex.: 401 Permission denied)
+  S --> Jogador : SAVE_CHALLENGE_FAILURE → mostra saveError
+end
+deactivate S
+@enduml

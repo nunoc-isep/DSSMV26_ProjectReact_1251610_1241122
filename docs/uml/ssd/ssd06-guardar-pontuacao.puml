@@ -1,0 +1,37 @@
+@startuml ssd06-guardar-pontuacao
+title SSD06 – Guardar pontuação e consultar ranking (UC06, UC07)
+skinparam shadowing false
+autonumber
+
+actor Jogador
+participant ":Sistema TuneGuess" as S
+participant "Firebase Realtime DB" as DB <<sistema externo>>
+
+Jogador -> S : escreve a alcunha\n(setAlcunha)
+Jogador -> S : toca em "Guardar pontuação"\n(handleSave() → setAlias(alcunha), submitScore(dispatch, challengeId, {...}))
+activate S
+S -> DB : saveBestScore(challengeId, uid, entry)\nGET /pontuacoes/{challengeId}/{uid}.json
+DB --> S : pontuação atual (ou null)
+alt não existe ou a nova é melhor
+  S -> DB : PUT /pontuacoes/{challengeId}/{uid}.json\n{ alcunha, pontos, acertos, data }
+  DB --> S : 200 OK
+else a anterior é igual ou melhor
+  note right of S : mantém a melhor pontuação
+end
+S -> DB : loadScores(dispatch, challengeId) → fetchScores(challengeId)\nGET /pontuacoes/{challengeId}.json?orderBy="pontos"&limitToLast=10
+DB --> S : top 10
+S --> Jogador : SAVE_SCORE_SUCCESS → "Pontuação guardada"
+deactivate S
+
+opt ver ranking
+  Jogador -> S : toca em "Ver ranking"\n(navigate('Ranking', { challengeId }))
+  S -> DB : loadScores(dispatch, challengeId) → fetchScores(challengeId)\nGET /pontuacoes/{challengeId}.json?orderBy="pontos"&limitToLast=10
+  DB --> S : top 10
+  S --> Jogador : RankingScreen: ranking ordenado (linha do jogador em destaque)
+end
+
+opt jogar outra vez
+  Jogador -> S : toca em "Jogar outra vez"\n(resetGame() → navigation.replace('Game', { challengeId }))
+  S --> Jogador : novo jogo (ver SSD05)
+end
+@enduml

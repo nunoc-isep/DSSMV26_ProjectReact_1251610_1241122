@@ -1,62 +1,51 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import Screen from '../components/Screen';
 import Timer from '../components/Timer';
 import Waveform from '../components/Waveform';
 import AnswerButton from '../components/AnswerButton';
+import Button from '../components/Button';
 import { colors, radius } from '../config/theme';
-import { QUESTIONS } from '../mock/mockData';
-import { calculatePoints } from '../utils/scoring';
+import useApp from '../hooks/useApp';
+import useSnippet from '../hooks/useSnippet';
+import { answerFeedback } from '../utils/feedback';
+import { answerQuestion, loadGame, nextRound } from '../context/actions/GameActions';
 
 const TOTAL_SECONDS = 30;
 
-// Ecrã 3 · Jogo
-// TODO: tocar o previewUrl do iTunes e vibrar ao acertar/errar (expo-audio, expo-haptics)
-export default function GameScreen({ navigation, route }) {
-  const { challengeId } = route.params;
-  const [round, setRound] = useState(0);
-  const [points, setPoints] = useState(0);
-  const [hits, setHits] = useState(0);
+// Uma ronda. Como o ecrã usa key={round}, o tempo recomeça a cada ronda.
+function Round({ question, round, total, points, selected, dispatch }) {
   const [secondsLeft, setSecondsLeft] = useState(TOTAL_SECONDS);
-  const [selected, setSelected] = useState(null); // índice escolhido; -1 = acabou o tempo
-
-  const question = QUESTIONS[round];
   const answered = selected !== null;
 
-  // Contagem decrescente enquanto não há resposta
+  useSnippet(question.previewUrl, !answered);
+
+  // Contagem decrescente
   useEffect(() => {
     if (answered) return undefined;
     const id = setInterval(() => setSecondsLeft((s) => s - 1), 1000);
     return () => clearInterval(id);
-  }, [answered, round]);
+  }, [answered]);
 
   // Tempo esgotado conta como errado
   useEffect(() => {
-    if (!answered && secondsLeft <= 0) setSelected(-1);
-  }, [secondsLeft, answered]);
+    if (!answered && secondsLeft <= 0) {
+      answerFeedback(false);
+      dispatch(answerQuestion(-1, 0));
+    }
+  }, [secondsLeft, answered, dispatch]);
 
-  // Depois de responder, mostra o resultado da ronda e avança
+  // Depois de responder, mostra o resultado e passa à próxima ronda
   useEffect(() => {
     if (!answered) return undefined;
-    const id = setTimeout(() => {
-      if (round + 1 >= QUESTIONS.length) {
-        navigation.replace('Result', { challengeId, points, hits, total: QUESTIONS.length });
-      } else {
-        setRound((r) => r + 1);
-        setSelected(null);
-        setSecondsLeft(TOTAL_SECONDS);
-      }
-    }, 1200);
+    const id = setTimeout(() => dispatch(nextRound()), 1200);
     return () => clearTimeout(id);
-  }, [answered]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [answered, dispatch]);
 
   const handleAnswer = (index) => {
     if (answered) return;
-    setSelected(index);
-    if (index === question.correct) {
-      setPoints((p) => p + calculatePoints(secondsLeft, TOTAL_SECONDS));
-      setHits((h) => h + 1);
-    }
+    answerFeedback(index === question.correct);
+    dispatch(answerQuestion(index, secondsLeft));
   };
 
   const stateOf = (index) => {
@@ -67,10 +56,10 @@ export default function GameScreen({ navigation, route }) {
   };
 
   return (
-    <Screen>
+    <>
       <View style={styles.top}>
         <Text style={styles.topText}>
-          Ronda {round + 1}/{QUESTIONS.length}
+          Ronda {round + 1}/{total}
         </Text>
         <Text style={styles.topText}>{points} pts</Text>
       </View>
@@ -81,15 +70,61 @@ export default function GameScreen({ navigation, route }) {
       </View>
       {question.options.map((label, index) => (
         <AnswerButton
-          key={label}
+          key={index}
           label={label}
           state={stateOf(index)}
           disabled={answered}
           onPress={() => handleAnswer(index)}
         />
       ))}
-    </Screen>
+    </>
   );
+}
+
+// Ecrã 3 · Jogo
+export default function GameScreen({ navigation, route }) {
+  const { challengeId } = route.params;
+  const { state, dispatch } = useApp();
+  const { game } = state;
+  const [started, setStarted] = useState(false);
+
+  // Ao abrir: vai buscar os excertos ao iTunes e monta as perguntas
+  useEffect(() => {
+    const challenge = state.challenges.data.find((c) => c.id === challengeId);
+    if (challenge) loadGame(dispatch, challenge);
+    setStarted(true);
+  }, [challengeId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Fim do jogo -> Resultado
+  useEffect(() => {
+    if (started && game.status === 'finished') navigation.replace('Result', { challengeId });
+  }, [started, game.status, challengeId, navigation]);
+
+  let content;
+  if (!started || game.status === 'loading' || game.status === 'idle' || game.status === 'finished') {
+    content = <ActivityIndicator size="large" color={colors.accent} style={{ marginTop: 32 }} />;
+  } else if (game.status === 'error') {
+    content = (
+      <>
+        <Text style={styles.error}>Erro: {game.error}</Text>
+        <Button variant="outline" title="Voltar" onPress={() => navigation.goBack()} />
+      </>
+    );
+  } else {
+    content = (
+      <Round
+        key={game.round}
+        question={game.questions[game.round]}
+        round={game.round}
+        total={game.questions.length}
+        points={game.points}
+        selected={game.selected}
+        dispatch={dispatch}
+      />
+    );
+  }
+
+  return <Screen>{content}</Screen>;
 }
 
 const styles = StyleSheet.create({
@@ -105,4 +140,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   meta: { color: colors.muted, fontSize: 13 },
+  error: { color: colors.danger, fontSize: 15, textAlign: 'center' },
 });

@@ -1,20 +1,29 @@
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import Screen from '../components/Screen';
 import SectionLabel from '../components/SectionLabel';
 import RankingList from '../components/RankingList';
 import Button from '../components/Button';
 import { colors, radius } from '../config/theme';
-import { CHALLENGES, MY_UID, RANKING } from '../mock/mockData';
+import useApp from '../hooks/useApp';
+import { loadScores } from '../context/actions/ScoreActions';
+import { resetGame } from '../context/actions/GameActions';
+import { MIN_SONGS } from '../utils/questions';
 
 // Ecrã 2 · Detalhe do desafio
 export default function ChallengeDetailScreen({ navigation, route }) {
   const { challengeId } = route.params;
-  const challenge = CHALLENGES.find((c) => c.id === challengeId);
+  const { state, dispatch } = useApp();
+  const challenge = state.challenges.data.find((c) => c.id === challengeId);
+  const scores = state.scores.byChallenge[challengeId];
 
   useEffect(() => {
     if (challenge) navigation.setOptions({ title: challenge.nome });
   }, [navigation, challenge]);
+
+  useEffect(() => {
+    loadScores(dispatch, challengeId);
+  }, [dispatch, challengeId]);
 
   if (!challenge) {
     return (
@@ -23,6 +32,8 @@ export default function ChallengeDetailScreen({ navigation, route }) {
       </Screen>
     );
   }
+
+  const canPlay = challenge.numMusicas >= MIN_SONGS;
 
   return (
     <Screen>
@@ -33,8 +44,22 @@ export default function ChallengeDetailScreen({ navigation, route }) {
         </Text>
       </View>
       <SectionLabel>Top 3</SectionLabel>
-      <RankingList data={RANKING.slice(0, 3)} myUid={MY_UID} />
-      <Button title="Jogar" onPress={() => navigation.navigate('Game', { challengeId })} />
+      {scores?.loading && scores.data.length === 0 ? (
+        <ActivityIndicator color={colors.accent} />
+      ) : scores?.error ? (
+        <Text style={[styles.meta, { color: colors.danger }]}>Erro: {scores.error}</Text>
+      ) : (
+        <RankingList data={(scores?.data || []).slice(0, 3)} myUid={state.auth.uid} />
+      )}
+      <Button
+        title="Jogar"
+        disabled={!canPlay}
+        onPress={() => {
+          dispatch(resetGame());
+          navigation.navigate('Game', { challengeId });
+        }}
+      />
+      {!canPlay ? <Text style={styles.meta}>Precisa de pelo menos {MIN_SONGS} músicas para poder jogar.</Text> : null}
       <Button variant="outline" title="Ver ranking completo" onPress={() => navigation.navigate('Ranking', { challengeId })} />
     </Screen>
   );

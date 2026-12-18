@@ -1,24 +1,26 @@
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { colors, radius } from '../config/theme';
 
-// Linha de "chips" para escolher um valor (filtro por género, género no editor)
+export function Chip({ label, selected = false, onPress }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.chip, selected && styles.chipOn]}
+    >
+      <Text style={[styles.text, selected && styles.textOn]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+// Linha de "chips" para escolher um valor (ex.: separadores do ranking)
 export default function ChipRow({ options, selected, onSelect }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} style={styles.scroll}>
-      {options.map((option) => {
-        const on = option === selected;
-        return (
-          <Pressable
-            key={option}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on }}
-            onPress={() => onSelect(option)}
-            style={[styles.chip, on && styles.chipOn]}
-          >
-            <Text style={[styles.text, on && styles.textOn]}>{option}</Text>
-          </Pressable>
-        );
-      })}
+      {options.map((option) => (
+        <Chip key={option} label={option} selected={option === selected} onPress={() => onSelect(option)} />
+      ))}
     </ScrollView>
   );
 }

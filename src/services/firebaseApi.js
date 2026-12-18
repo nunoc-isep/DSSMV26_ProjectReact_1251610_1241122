@@ -63,26 +63,19 @@ export async function deleteChallenge(id) {
 
 // ---- Pontuações ----
 export async function fetchScores(challengeId) {
-  const data = await request('GET', `pontuacoes/${challengeId}`, {
-    query: { orderBy: '"pontos"', limitToLast: 10 },
-  });
+  const data = await request('GET', `pontuacoes/${challengeId}`);
   if (!data) return [];
-  // O JSON não mantém a ordem: ordena-se aqui, do melhor para o pior
+  // Cada jogo é uma entrada própria (chave gerada pelo Firebase).
+  // O JSON não mantém a ordem: ordena-se aqui, da melhor para a pior.
+  // Entradas antigas não têm o campo uid: nessas, a chave era o uid.
   return Object.entries(data)
-    .map(([uid, entry]) => ({ uid, ...entry }))
+    .map(([id, entry]) => ({ id, ...entry, uid: entry.uid || id }))
     .sort((a, b) => b.pontos - a.pontos);
 }
 
-// Só substitui a pontuação do jogador se for melhor do que a que já existe
-export async function saveBestScore(challengeId, uid, entry) {
-  const path = `pontuacoes/${challengeId}/${uid}`;
-  const current = await request('GET', path);
-  if (current && current.pontos >= entry.pontos) return current;
-  const next = { ...entry, data: Date.now() };
-  await request('PUT', path, { body: next });
-  return next;
-}
-
-export async function deleteOwnScore(challengeId, uid) {
-  await request('DELETE', `pontuacoes/${challengeId}/${uid}`);
+// Guarda sempre uma entrada nova (POST): nada é substituído, todos os resultados ficam na tabela
+export async function saveScore(challengeId, uid, entry) {
+  const body = { uid, ...entry, data: Date.now() };
+  const { name } = await request('POST', `pontuacoes/${challengeId}`, { body });
+  return { id: name, ...body };
 }

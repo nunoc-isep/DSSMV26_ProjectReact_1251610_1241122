@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TextInput } from 'react-native';
 import Screen from '../components/Screen';
 import SectionLabel from '../components/SectionLabel';
-import ChipRow from '../components/ChipRow';
+import GenrePicker from '../components/GenrePicker';
 import SongList from '../components/SongList';
 import Button from '../components/Button';
 import { colors, radius } from '../config/theme';
@@ -11,8 +11,7 @@ import { saveChallenge, removeChallenge } from '../context/actions/ChallengeActi
 import { clearSearch, searchSongsAction } from '../context/actions/SongSearchActions';
 import { MIN_SONGS } from '../utils/questions';
 import { displayName } from '../utils/user';
-
-const EDITOR_GENEROS = ['Rock', 'Pop', 'Hip-hop', 'Outro'];
+import { GENRES, MIXED, SUGGESTED_GENRES } from '../utils/genres';
 
 // Ecrã 7 · Editor de desafio (criar / editar / apagar)
 export default function ChallengeEditorScreen({ navigation, route }) {
@@ -23,7 +22,7 @@ export default function ChallengeEditorScreen({ navigation, route }) {
   const { saving, saveError } = state.challenges;
 
   const [nome, setNome] = useState(existing ? existing.nome : '');
-  const [genero, setGenero] = useState(existing ? existing.genero : EDITOR_GENEROS[0]);
+  const [genero, setGenero] = useState(existing ? existing.genero : MIXED);
   const [songs, setSongs] = useState(existing ? existing.musicas : []);
   const [query, setQuery] = useState('');
   const { data: results, loading: searching, error: searchError } = state.search;
@@ -44,8 +43,39 @@ export default function ChallengeEditorScreen({ navigation, route }) {
     return () => clearTimeout(id);
   }, [query, dispatch]);
 
-  const visibleResults = results.filter((s) => !songs.some((x) => x.itunesId === s.itunesId)).slice(0, 8);
-  const addSong = (song) => setSongs((list) => [...list, { itunesId: song.itunesId, titulo: song.titulo, artista: song.artista }]);
+  // Com um género escolhido só se podem adicionar músicas desse género; em Mixed, qualquer uma.
+  // Músicas antigas, sem género guardado, não são tocadas.
+  const matchesGenre = (song) => genero === MIXED || song.genero === genero;
+  const notAdded = results.filter((s) => !songs.some((x) => x.itunesId === s.itunesId));
+  const allowed = notAdded.filter(matchesGenre);
+  const visibleResults = allowed.slice(0, 8);
+  const hiddenCount = notAdded.length - allowed.length;
+  const addSong = (song) =>
+    setSongs((list) => [...list, { itunesId: song.itunesId, titulo: song.titulo, artista: song.artista, genero: song.genero }]);
+
+  // Ao escolher um género, as músicas já adicionadas de outros géneros têm de sair
+  const handleGenreChange = (novo) => {
+    if (novo === MIXED) {
+      setGenero(novo);
+      return;
+    }
+    const wrong = songs.filter((s) => s.genero && s.genero !== novo);
+    if (wrong.length === 0) {
+      setGenero(novo);
+      return;
+    }
+    Alert.alert('Mudar de género', `${wrong.length} música(s) não são de ${novo} e vão ser removidas.`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Continuar',
+        style: 'destructive',
+        onPress: () => {
+          setSongs((list) => list.filter((s) => !s.genero || s.genero === novo));
+          setGenero(novo);
+        },
+      },
+    ]);
+  };
   const canSave = nome.trim().length > 0 && songs.length >= MIN_SONGS && !saving;
 
   const handleSave = async () => {
@@ -72,7 +102,11 @@ export default function ChallengeEditorScreen({ navigation, route }) {
     ]);
 
   const searchHint =
-    query.trim().length < 2 ? 'Escreve pelo menos 2 letras para pesquisar.' : 'Sem resultados com excerto.';
+    query.trim().length < 2
+      ? 'Escreve pelo menos 2 letras para pesquisar.'
+      : hiddenCount > 0
+        ? `Nenhuma destas músicas é de ${genero}. Tenta outra pesquisa ou escolhe Mixed.`
+        : 'Sem resultados com excerto.';
 
   return (
     <Screen>
@@ -85,7 +119,11 @@ export default function ChallengeEditorScreen({ navigation, route }) {
         maxLength={40}
         accessibilityLabel="Nome do desafio"
       />
-      <ChipRow options={EDITOR_GENEROS} selected={genero} onSelect={setGenero} />
+      <SectionLabel>Género do desafio</SectionLabel>
+      <GenrePicker options={GENRES} selected={genero} onSelect={handleGenreChange} pinned={[MIXED]} suggestions={SUGGESTED_GENRES} />
+      <Text style={styles.hint}>
+        {genero === MIXED ? 'Mixed: podes adicionar músicas de qualquer género.' : `Só podes adicionar músicas de ${genero}.`}
+      </Text>
       <TextInput
         style={styles.input}
         value={query}
@@ -98,6 +136,9 @@ export default function ChallengeEditorScreen({ navigation, route }) {
       {searchError ? <Text style={styles.error}>Erro: {searchError}</Text> : null}
       {!searching && !searchError ? (
         <SongList data={visibleResults} actionLabel="+" onAction={addSong} emptyText={searchHint} />
+      ) : null}
+      {!searching && !searchError && visibleResults.length > 0 && hiddenCount > 0 ? (
+        <Text style={styles.hint}>{hiddenCount} resultado(s) escondido(s) por não serem de {genero}.</Text>
       ) : null}
       <SectionLabel>{`Músicas do desafio (${songs.length}) · mínimo ${MIN_SONGS}`}</SectionLabel>
       <SongList
@@ -115,6 +156,7 @@ export default function ChallengeEditorScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   error: { color: colors.danger, fontSize: 14 },
+  hint: { color: colors.muted, fontSize: 13 },
   input: {
     minHeight: 48,
     borderWidth: 1.5,

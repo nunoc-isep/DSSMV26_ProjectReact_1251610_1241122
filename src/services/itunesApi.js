@@ -1,3 +1,5 @@
+import { normalizeGenre } from '../utils/genres';
+
 // iTunes Search API (só leitura, ~20 pedidos/min): por isso há cache em memória.
 const BASE = 'https://itunes.apple.com';
 const searchCache = new Map();
@@ -10,6 +12,7 @@ function toSong(r) {
     artista: r.artistName,
     previewUrl: r.previewUrl,
     capa: r.artworkUrl100,
+    genero: normalizeGenre(r.primaryGenreName),
   };
 }
 
@@ -23,7 +26,7 @@ async function getJson(url) {
 export async function searchSongs(term) {
   const key = term.trim().toLowerCase();
   if (searchCache.has(key)) return searchCache.get(key);
-  const data = await getJson(`${BASE}/search?term=${encodeURIComponent(key)}&entity=song&country=PT&limit=20`);
+  const data = await getJson(`${BASE}/search?term=${encodeURIComponent(key)}&entity=song&country=PT&limit=50`);
   const songs = (data.results || []).filter((r) => r.previewUrl).map(toSong);
   songs.forEach((s) => songCache.set(s.itunesId, s));
   searchCache.set(key, songs);

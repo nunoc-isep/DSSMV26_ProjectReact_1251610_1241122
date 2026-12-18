@@ -1,13 +1,18 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, radius } from '../config/theme';
 
-export default function RankingListItem({ position, entry, highlight = false }) {
+// valueText: texto à direita (por defeito, os pontos). Se a entrada tiver `jogos`, aparece por baixo do nome.
+export default function RankingListItem({ position, entry, highlight = false, valueText }) {
+  const jogos = entry.jogos;
   return (
     <View style={[styles.card, highlight && styles.highlight]}>
-      <Text style={styles.name}>
-        {position}. {entry.alcunha}
-      </Text>
-      <Text style={styles.points}>{entry.pontos} pts</Text>
+      <View style={styles.info}>
+        <Text style={styles.name}>
+          {position}. {entry.alcunha}
+        </Text>
+        {jogos !== undefined ? <Text style={styles.meta}>{jogos === 1 ? '1 jogo' : `${jogos} jogos`}</Text> : null}
+      </View>
+      <Text style={styles.value}>{valueText ?? `${entry.pontos} pts`}</Text>
     </View>
   );
 }
@@ -17,6 +22,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
     backgroundColor: colors.surface,
     borderWidth: 1.5,
     borderColor: colors.border,
@@ -24,6 +30,8 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   highlight: { borderColor: colors.accent, borderWidth: 2 },
+  info: { flex: 1, gap: 2 },
   name: { color: colors.text, fontSize: 15 },
-  points: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  meta: { color: colors.muted, fontSize: 13 },
+  value: { color: colors.text, fontSize: 15, fontWeight: '700' },
 });

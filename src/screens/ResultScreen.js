@@ -13,7 +13,7 @@ import { submitScore } from '../context/actions/ScoreActions';
 export default function ResultScreen({ navigation, route }) {
   const { challengeId } = route.params;
   const { state, dispatch } = useApp();
-  const { points, hits, questions } = state.game;
+  const { points, hits, genreHits, questions } = state.game;
   const { saving, saveError } = state.scores;
   const [alcunha, setAlcunha] = useState(state.auth.alcunha);
   const [saved, setSaved] = useState(false);
@@ -21,7 +21,7 @@ export default function ResultScreen({ navigation, route }) {
   const handleSave = async () => {
     const name = alcunha.trim();
     dispatch(setAlias(name));
-    const ok = await submitScore(dispatch, challengeId, { alcunha: name, pontos: points, acertos: hits });
+    const ok = await submitScore(dispatch, challengeId, { alcunha: name, pontos: points, acertos: hits, acertosPorGenero: genreHits });
     if (ok) setSaved(true);
   };
 

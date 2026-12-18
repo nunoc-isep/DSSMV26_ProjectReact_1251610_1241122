@@ -41,13 +41,11 @@ export async function saveChallenge(dispatch, { existing, nome, genero, musicas,
   }
 }
 
-// DELETE (apaga também a pontuação do próprio jogador; as dos outros ficam órfãs, sem efeito)
+// DELETE (as pontuações ficam na base de dados, sem efeito: só cada jogador pode apagar as suas)
 export async function removeChallenge(dispatch, id) {
   dispatch(deleteChallengeStarted());
   try {
-    const { uid } = await ensureSession();
     await api.deleteChallenge(id);
-    await api.deleteOwnScore(id, uid).catch(() => {});
     dispatch(deleteChallengeSuccess(id));
     return true;
   } catch (e) {

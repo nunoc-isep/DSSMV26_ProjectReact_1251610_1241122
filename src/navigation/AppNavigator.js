@@ -9,11 +9,12 @@ import GameScreen from '../screens/GameScreen';
 import ResultScreen from '../screens/ResultScreen';
 import RankingScreen from '../screens/RankingScreen';
 import ChallengeEditorScreen from '../screens/ChallengeEditorScreen';
+import GenreRankingScreen from '../screens/GenreRankingScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
-// 2 tabs: Explorar e Meus desafios
+// 3 tabs: Explorar, Meus desafios e Géneros (ranking de acertos por género)
 function Tabs() {
   return (
     <Tab.Navigator
@@ -36,6 +37,7 @@ function Tabs() {
           headerRight: () => <Button small title="+ Novo" onPress={() => navigation.navigate('ChallengeEditor')} style={{ marginRight: 12 }} />,
         })}
       />
+      <Tab.Screen name="GenreRanking" component={GenreRankingScreen} options={{ title: 'Géneros', headerTitle: 'Acertos por género' }} />
     </Tab.Navigator>
   );
 }

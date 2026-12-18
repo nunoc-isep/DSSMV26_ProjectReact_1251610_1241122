@@ -7,7 +7,7 @@ export default function SongListItem({ song, actionLabel, onAction }) {
     <View style={styles.card}>
       <View style={styles.info}>
         <Text style={styles.title}>{song.titulo}</Text>
-        <Text style={styles.meta}>{song.artista}</Text>
+        <Text style={styles.meta}>{song.genero ? `${song.artista} · ${song.genero}` : song.artista}</Text>
       </View>
       <Button small variant="outline" title={actionLabel} onPress={onAction} />
     </View>

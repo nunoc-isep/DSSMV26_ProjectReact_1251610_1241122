@@ -13,6 +13,7 @@ export function buildQuestions(songs) {
       return {
         id: song.itunesId,
         previewUrl: song.previewUrl,
+        genero: song.genero || 'Outro', // género da música (conta para o ranking por género)
         options: options.map((o) => `${o.titulo} · ${o.artista}`),
         correct: options.findIndex((o) => o.itunesId === song.itunesId),
       };

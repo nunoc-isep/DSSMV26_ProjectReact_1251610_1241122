@@ -8,6 +8,8 @@ export const gameLoadFailure = (error) => ({ type: ActionTypes.GAME_LOAD_FAILURE
 export const answerQuestion = (index, secondsLeft) => ({ type: ActionTypes.GAME_ANSWER, payload: { index, secondsLeft } });
 export const nextRound = () => ({ type: ActionTypes.GAME_NEXT });
 export const resetGame = () => ({ type: ActionTypes.GAME_RESET });
+// difficulty: 'facil' | 'medio' | 'dificil' (ver utils/difficulty.js)
+export const setDifficulty = (difficulty) => ({ type: ActionTypes.GAME_SET_DIFFICULTY, payload: { difficulty } });
 
 // Vai buscar os excertos ao iTunes e monta as perguntas
 export async function loadGame(dispatch, challenge) {

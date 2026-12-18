@@ -25,11 +25,22 @@ export default function ChallengeEditorScreen({ navigation, route }) {
   const [genero, setGenero] = useState(existing ? existing.genero : MIXED);
   const [songs, setSongs] = useState(existing ? existing.musicas : []);
   const [query, setQuery] = useState('');
+  // Pedido feito por este ecrã: 'save' | 'delete' | null. A navegação reage ao resultado na store.
+  const [pending, setPending] = useState(null);
   const { data: results, loading: searching, error: searchError } = state.search;
 
   useEffect(() => {
     navigation.setOptions({ title: editing ? 'Editar desafio' : 'Novo desafio' });
   }, [navigation, editing]);
+
+  // Quando o pedido termina sem erro (saving = false e saveError = null), sai do editor:
+  // depois de guardar volta ao ecrã anterior, depois de apagar volta ao início.
+  useEffect(() => {
+    if (!pending || saving || saveError) return;
+    if (pending === 'save') navigation.goBack();
+    else navigation.popToTop();
+    setPending(null);
+  }, [pending, saving, saveError, navigation]);
 
   // Pesquisa no iTunes (500 ms depois de parar de escrever).
   // O ecrã só decide QUANDO pesquisar; o pedido é feito pela action e o resultado vai para a store.
@@ -78,15 +89,15 @@ export default function ChallengeEditorScreen({ navigation, route }) {
   };
   const canSave = nome.trim().length > 0 && songs.length >= MIN_SONGS && !saving;
 
-  const handleSave = async () => {
-    const ok = await saveChallenge(dispatch, {
+  const handleSave = () => {
+    setPending('save');
+    saveChallenge(dispatch, {
       existing,
       nome: nome.trim(),
       genero,
       musicas: songs,
       autorNome: displayName(state.auth),
     });
-    if (ok) navigation.goBack();
   };
 
   const confirmDelete = () =>
@@ -95,8 +106,9 @@ export default function ChallengeEditorScreen({ navigation, route }) {
       {
         text: 'Apagar',
         style: 'destructive',
-        onPress: async () => {
-          if (await removeChallenge(dispatch, existing.id)) navigation.popToTop();
+        onPress: () => {
+          setPending('delete');
+          removeChallenge(dispatch, existing.id);
         },
       },
     ]);

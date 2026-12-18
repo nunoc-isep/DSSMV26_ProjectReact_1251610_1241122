@@ -9,7 +9,7 @@ export default function Timer({ secondsLeft, totalSeconds }) {
       <View style={styles.track} accessibilityRole="progressbar" accessibilityLabel="Tempo restante">
         <View style={[styles.fill, { width: `${percent}%` }]} />
       </View>
-      <Text style={styles.label}>{Math.max(0, secondsLeft)} s</Text>
+      <Text style={styles.label}>{Math.max(0, Math.ceil(secondsLeft))} s</Text>
     </View>
   );
 }

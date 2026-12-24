@@ -10,30 +10,24 @@ import useApp from '../hooks/useApp';
 import useSnippet from '../hooks/useSnippet';
 import { answerFeedback } from '../utils/feedback';
 import { answerQuestion, loadGame, nextRound } from '../context/actions/GameActions';
+import { difficultyLabel, snippetSecondsOf } from '../utils/difficulty';
 
-const TOTAL_SECONDS = 30;
-
-// Uma ronda. Como o ecrã usa key={round}, o tempo recomeça a cada ronda.
-function Round({ question, round, total, points, selected, dispatch }) {
-  const [secondsLeft, setSecondsLeft] = useState(TOTAL_SECONDS);
+// Uma ronda. Como o ecrã usa key={round}, tudo recomeça a cada ronda.
+// Só se pode responder enquanto o excerto está a tocar: o tempo para responder é a duração do excerto
+// (snippetSeconds, conforme o modo de dificuldade) e conta a partir do momento em que o áudio começa.
+function Round({ question, round, total, points, selected, snippetSeconds, dispatch }) {
   const answered = selected !== null;
+  const { started, ended, failed, currentTime } = useSnippet(question.previewUrl, !answered, snippetSeconds);
+  const secondsLeft = Math.max(0, snippetSeconds - currentTime);
+  const canAnswer = started && !ended && !failed && !answered;
 
-  useSnippet(question.previewUrl, !answered);
-
-  // Contagem decrescente
+  // O excerto acabou (ou não foi possível tocá-lo) sem resposta: conta como errada
   useEffect(() => {
-    if (answered) return undefined;
-    const id = setInterval(() => setSecondsLeft((s) => s - 1), 1000);
-    return () => clearInterval(id);
-  }, [answered]);
-
-  // Tempo esgotado conta como errado
-  useEffect(() => {
-    if (!answered && secondsLeft <= 0) {
+    if (!answered && (ended || failed)) {
       answerFeedback(false);
       dispatch(answerQuestion(-1, 0));
     }
-  }, [secondsLeft, answered, dispatch]);
+  }, [ended, failed, answered, dispatch]);
 
   // Depois de responder, mostra o resultado e passa à próxima ronda
   useEffect(() => {
@@ -43,10 +37,17 @@ function Round({ question, round, total, points, selected, dispatch }) {
   }, [answered, dispatch]);
 
   const handleAnswer = (index) => {
-    if (answered) return;
+    if (!canAnswer) return;
     answerFeedback(index === question.correct);
     dispatch(answerQuestion(index, secondsLeft));
   };
+
+  let message;
+  if (failed && selected === -1) message = 'Não foi possível tocar o excerto.';
+  else if (selected === -1) message = 'O excerto acabou sem resposta.';
+  else if (answered) message = `Excerto de ${snippetSeconds} s`;
+  else if (!started) message = 'A carregar o excerto…';
+  else message = 'Responde antes de o excerto acabar!';
 
   const stateOf = (index) => {
     if (!answered) return 'idle';
@@ -63,17 +64,17 @@ function Round({ question, round, total, points, selected, dispatch }) {
         </Text>
         <Text style={styles.topText}>{points} pts</Text>
       </View>
-      <Timer secondsLeft={secondsLeft} totalSeconds={TOTAL_SECONDS} />
+      <Timer secondsLeft={secondsLeft} totalSeconds={snippetSeconds} />
       <View style={styles.player}>
         <Waveform />
-        <Text style={styles.meta}>A tocar o excerto de 30 s…</Text>
+        <Text style={styles.meta}>{message}</Text>
       </View>
       {question.options.map((label, index) => (
         <AnswerButton
           key={index}
           label={label}
           state={stateOf(index)}
-          disabled={answered}
+          disabled={!canAnswer}
           onPress={() => handleAnswer(index)}
         />
       ))}
@@ -119,10 +120,15 @@ export default function GameScreen({ navigation, route }) {
         total={game.questions.length}
         points={game.points}
         selected={game.selected}
+        snippetSeconds={snippetSecondsOf(game.difficulty)}
         dispatch={dispatch}
       />
     );
   }
+
+  useEffect(() => {
+    navigation.setOptions({ title: `Jogo · ${difficultyLabel(game.difficulty)}` });
+  }, [navigation, game.difficulty]);
 
   return <Screen>{content}</Screen>;
 }

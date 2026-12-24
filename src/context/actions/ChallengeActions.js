@@ -22,7 +22,8 @@ export async function loadChallenges(dispatch) {
   }
 }
 
-// CREATE (sem `existing`) ou UPDATE (com `existing`). Devolve true se correu bem.
+// CREATE (sem `existing`) ou UPDATE (com `existing`).
+// O resultado chega aos ecrãs pela store (saving / saveError), não pelo valor devolvido.
 export async function saveChallenge(dispatch, { existing, nome, genero, musicas, autorNome }) {
   dispatch(saveChallengeStarted());
   try {
@@ -34,22 +35,18 @@ export async function saveChallenge(dispatch, { existing, nome, genero, musicas,
       const { uid } = await ensureSession();
       dispatch(saveChallengeSuccess(await api.createChallenge({ nome, genero, autorId: uid, autorNome, musicas })));
     }
-    return true;
   } catch (e) {
     dispatch(saveChallengeFailure(e.message));
-    return false;
   }
 }
 
-// DELETE (as pontuações ficam na base de dados, sem efeito: só cada jogador pode apagar as suas)
+// DELETE: apaga o desafio e as pontuações dele (o scoresReducer também as tira da store)
 export async function removeChallenge(dispatch, id) {
   dispatch(deleteChallengeStarted());
   try {
     await api.deleteChallenge(id);
     dispatch(deleteChallengeSuccess(id));
-    return true;
   } catch (e) {
     dispatch(deleteChallengeFailure(e.message));
-    return false;
   }
 }

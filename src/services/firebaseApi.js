@@ -57,8 +57,11 @@ export async function updateChallenge(id, changes) {
   await request('PATCH', `desafios/${id}`, { body: changes }); // UPDATE
 }
 
+// Apaga o desafio e todas as pontuações dele num só pedido (atualização multi-caminho na raiz).
+// É atómico: ou apaga os dois, ou nenhum. As regras deixam o autor do desafio apagar
+// pontuacoes/{id} porque, durante o pedido, o desafio ainda existe (root = estado antes da escrita).
 export async function deleteChallenge(id) {
-  await request('DELETE', `desafios/${id}`); // DELETE
+  await request('PATCH', '', { body: { [`desafios/${id}`]: null, [`pontuacoes/${id}`]: null } }); // DELETE
 }
 
 // ---- Pontuações ----

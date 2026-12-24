@@ -33,6 +33,13 @@ export default function scoresReducer(state = initialScoresState, action) {
     case ActionTypes.FETCH_ALL_SCORES_FAILURE:
       return { ...state, all: { ...state.all, loading: false, error: action.payload.error } };
 
+    // Desafio apagado: as pontuações dele também saem da store
+    case ActionTypes.DELETE_CHALLENGE_SUCCESS: {
+      const { id } = action.payload;
+      const { [id]: removed, ...byChallenge } = state.byChallenge;
+      return { ...state, byChallenge, all: { ...state.all, data: state.all.data.filter((e) => e.challengeId !== id) } };
+    }
+
     case ActionTypes.SAVE_SCORE_STARTED:
       return { ...state, saving: true, saveError: null };
     case ActionTypes.SAVE_SCORE_SUCCESS:

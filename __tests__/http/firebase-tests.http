@@ -25,8 +25,11 @@ Content-Type: application/json
 
 { "nome": "Teste editado" }
 
-### 5. DELETE: apagar o desafio (trocar ID pelo valor "name" devolvido no passo 2)
-DELETE {{dbUrl}}/desafios/ID.json?auth={{token}}
+### 5. DELETE: apagar o desafio e as pontuações dele num só pedido (trocar ID pelo valor "name" devolvido no passo 2)
+PATCH {{dbUrl}}/.json?auth={{token}}
+Content-Type: application/json
+
+{ "desafios/ID": null, "pontuacoes/ID": null }
 
 ### 6. Sem token: tem de dar 401 (as regras estão a funcionar)
 GET {{dbUrl}}/desafios.json

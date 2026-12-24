@@ -8,21 +8,25 @@ import useApp from '../hooks/useApp';
 import { setAlias } from '../context/actions/AuthActions';
 import { resetGame } from '../context/actions/GameActions';
 import { submitScore } from '../context/actions/ScoreActions';
+import { difficultyLabel } from '../utils/difficulty';
 
 // Ecrã 4 · Resultado
 export default function ResultScreen({ navigation, route }) {
   const { challengeId } = route.params;
   const { state, dispatch } = useApp();
-  const { points, hits, genreHits, questions } = state.game;
+  const { points, hits, genreHits, questions, difficulty } = state.game;
   const { saving, saveError } = state.scores;
   const [alcunha, setAlcunha] = useState(state.auth.alcunha);
-  const [saved, setSaved] = useState(false);
+  // submitted: este ecrã já pediu para guardar. O resultado vem da store:
+  // guardado = pediu, já não está a guardar e não houve erro.
+  const [submitted, setSubmitted] = useState(false);
+  const saved = submitted && !saving && !saveError;
 
-  const handleSave = async () => {
+  const handleSave = () => {
     const name = alcunha.trim();
+    setSubmitted(true);
     dispatch(setAlias(name));
-    const ok = await submitScore(dispatch, challengeId, { alcunha: name, pontos: points, acertos: hits, acertosPorGenero: genreHits });
-    if (ok) setSaved(true);
+    submitScore(dispatch, challengeId, { alcunha: name, pontos: points, acertos: hits, acertosPorGenero: genreHits });
   };
 
   return (
@@ -31,7 +35,7 @@ export default function ResultScreen({ navigation, route }) {
         <Text style={styles.meta}>A tua pontuação</Text>
         <Text style={styles.big}>{points}</Text>
         <Text style={styles.meta}>
-          {hits}/{questions.length} acertos
+          {hits}/{questions.length} acertos · modo {difficultyLabel(difficulty)}
         </Text>
       </View>
       <SectionLabel>A tua alcunha no ranking</SectionLabel>

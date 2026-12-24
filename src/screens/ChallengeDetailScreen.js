@@ -3,12 +3,14 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import Screen from '../components/Screen';
 import SectionLabel from '../components/SectionLabel';
 import RankingList from '../components/RankingList';
+import ChipRow from '../components/ChipRow';
 import Button from '../components/Button';
 import { colors, radius } from '../config/theme';
 import useApp from '../hooks/useApp';
 import { loadScores } from '../context/actions/ScoreActions';
-import { resetGame } from '../context/actions/GameActions';
+import { resetGame, setDifficulty } from '../context/actions/GameActions';
 import { MIN_SONGS } from '../utils/questions';
+import { DIFFICULTY_LABELS, difficultyFromLabel, difficultyLabel, formatMultiplier, snippetSecondsOf } from '../utils/difficulty';
 
 // Ecrã 2 · Detalhe do desafio
 export default function ChallengeDetailScreen({ navigation, route }) {
@@ -16,6 +18,7 @@ export default function ChallengeDetailScreen({ navigation, route }) {
   const { state, dispatch } = useApp();
   const challenge = state.challenges.data.find((c) => c.id === challengeId);
   const scores = state.scores.byChallenge[challengeId];
+  const { difficulty } = state.game;
 
   useEffect(() => {
     if (challenge) navigation.setOptions({ title: challenge.nome });
@@ -51,6 +54,15 @@ export default function ChallengeDetailScreen({ navigation, route }) {
       ) : (
         <RankingList data={(scores?.data || []).slice(0, 3)} myUid={state.auth.uid} />
       )}
+      <SectionLabel>Dificuldade</SectionLabel>
+      <ChipRow
+        options={DIFFICULTY_LABELS}
+        selected={difficultyLabel(difficulty)}
+        onSelect={(label) => dispatch(setDifficulty(difficultyFromLabel(label)))}
+      />
+      <Text style={styles.meta}>
+        Excerto de {snippetSecondsOf(difficulty)} s · só podes responder enquanto toca · pontos {formatMultiplier(difficulty)}
+      </Text>
       <Button
         title="Jogar"
         disabled={!canPlay}

@@ -27,13 +27,15 @@ export async function loadAllScores(dispatch, challenges) {
   dispatch(fetchAllScoresStarted());
   try {
     const lists = await Promise.all(challenges.map((c) => api.fetchScores(c.id)));
-    dispatch(fetchAllScoresSuccess(lists.flat()));
+    // Cada entrada fica a saber de que desafio é (para a poder tirar se o desafio for apagado)
+    dispatch(fetchAllScoresSuccess(lists.flatMap((list, i) => list.map((entry) => ({ ...entry, challengeId: challenges[i].id })))));
   } catch (e) {
     dispatch(fetchAllScoresFailure(e.message));
   }
 }
 
-// Guarda o resultado como uma entrada nova e volta a ler o ranking. Devolve true se correu bem.
+// Guarda o resultado como uma entrada nova e volta a ler o ranking.
+// O resultado chega aos ecrãs pela store (saving / saveError), não pelo valor devolvido.
 // acertosPorGenero: músicas acertadas neste jogo, por género da música (ex.: { Rock: 3, Metal: 2 })
 export async function submitScore(dispatch, challengeId, { alcunha, pontos, acertos, acertosPorGenero }) {
   dispatch(saveScoreStarted());
@@ -42,9 +44,7 @@ export async function submitScore(dispatch, challengeId, { alcunha, pontos, acer
     await api.saveScore(challengeId, uid, { alcunha, pontos, acertos, acertosPorGenero });
     dispatch(saveScoreSuccess());
     loadScores(dispatch, challengeId);
-    return true;
   } catch (e) {
     dispatch(saveScoreFailure(e.message));
-    return false;
   }
 }

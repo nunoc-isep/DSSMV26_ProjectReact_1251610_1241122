@@ -12,9 +12,7 @@ export async function signIn(dispatch) {
   try {
     const session = await ensureSession();
     dispatch(authSuccess(session.uid));
-    return true;
   } catch (e) {
     dispatch(authFailure(e.message));
-    return false;
   }
 }

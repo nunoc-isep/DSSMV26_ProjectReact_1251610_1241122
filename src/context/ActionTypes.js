@@ -41,6 +41,7 @@ const ActionTypes = Object.freeze({
   GAME_ANSWER: 'GAME_ANSWER',
   GAME_NEXT: 'GAME_NEXT',
   GAME_RESET: 'GAME_RESET',
+  GAME_SET_DIFFICULTY: 'GAME_SET_DIFFICULTY',
 });
 
 export default ActionTypes;
